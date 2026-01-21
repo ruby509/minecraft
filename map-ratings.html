@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Minecraft Map Ratings</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1b33;
+      --panel2:#0c162b;
+      --text:#e6eefc;
+      --muted:#9fb2d6;
+      --border:#203555;
+      --accent:#6aa7ff;
+      --good:#4ade80;
+      --warn:#fbbf24;
+      --bad:#fb7185;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% 0%, #12244a 0%, var(--bg) 55%);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{max-width:1200px;margin:0 auto;padding:20px}
+    header{
+      display:flex;gap:14px;align-items:center;justify-content:space-between;
+      padding:14px 16px;border:1px solid var(--border);border-radius:14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      box-shadow: var(--shadow);
+    }
+    header h1{margin:0;font-size:18px;letter-spacing:.2px}
+    header .sub{color:var(--muted);font-size:12px;margin-top:2px}
+    .top-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+    button, input, select, textarea{
+      font:inherit;
+      color:var(--text);
+      background:rgba(255,255,255,.03);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:10px 12px;
+      outline:none;
+    }
+    textarea{min-height:90px;resize:vertical}
+    input::placeholder, textarea::placeholder{color:rgba(159,178,214,.65)}
+    button{
+      cursor:pointer;
+      background: linear-gradient(180deg, rgba(106,167,255,.22), rgba(106,167,255,.10));
+      border-color: rgba(106,167,255,.35);
+    }
+    button:hover{filter:brightness(1.05)}
+    button.secondary{
+      background:rgba(255,255,255,.03);
+      border-color:var(--border);
+    }
+    button.danger{
+      background: linear-gradient(180deg, rgba(251,113,133,.22), rgba(251,113,133,.10));
+      border-color: rgba(251,113,133,.35);
+    }
+    .grid{
+      margin-top:16px;
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:16px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns:1fr}
+    }
+    .card{
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.015));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card h2{
+      margin:0;
+      padding:14px 16px;
+      border-bottom:1px solid rgba(32,53,85,.8);
+      font-size:14px;
+      color:rgba(230,238,252,.92);
+      background:rgba(0,0,0,.10);
+      display:flex;align-items:center;justify-content:space-between;gap:10px;
+    }
+    .card .body{padding:14px 16px}
+    .muted{color:var(--muted)}
+    .hint{font-size:12px;color:rgba(159,178,214,.85);line-height:1.35}
+    .pill{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:6px 10px;border-radius:999px;
+      border:1px solid rgba(32,53,85,.9);
+      background: rgba(255,255,255,.02);
+      font-size:12px;color:rgba(230,238,252,.9);
+    }
+    .list{display:flex;flex-direction:column;gap:8px}
+    .row{
+      display:flex;gap:10px;align-items:center;justify-content:space-between;
+      padding:10px 12px;border-radius:12px;border:1px solid rgba(32,53,85,.75);
+      background: rgba(0,0,0,.10);
+      cursor:pointer;
+    }
+    .row:hover{border-color:rgba(106,167,255,.45); background: rgba(106,167,255,.07)}
+    .row.active{border-color:rgba(106,167,255,.7); background: rgba(106,167,255,.12)}
+    .row .title{font-weight:600}
+    .row .meta{font-size:12px;color:rgba(159,178,214,.92)}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 520px){.two-col{grid-template-columns:1fr}}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width: 820px){.form-grid{grid-template-columns:1fr}}
+    .field{display:flex;flex-direction:column;gap:6px}
+    .field label{font-size:12px;color:rgba(159,178,214,.95)}
+    .section{
+      padding:12px;border-radius:14px;
+      border:1px solid rgba(32,53,85,.75);
+      background: rgba(0,0,0,.12);
+    }
+    .hr{height:1px;background:rgba(32,53,85,.8);margin:12px 0}
+    .kpi{
+      display:grid;grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+    @media (max-width: 980px){.kpi{grid-template-columns: repeat(2, 1fr)}}
+    @media (max-width: 520px){.kpi{grid-template-columns: 1fr}}
+    .kpi .box{
+      border:1px solid rgba(32,53,85,.75);
+      background: rgba(0,0,0,.12);
+      border-radius:14px;
+      padding:12px;
+    }
+    .kpi .num{font-size:18px;font-weight:700}
+    .kpi .lbl{font-size:12px;color:rgba(159,178,214,.9)}
+    .scorebar{
+      height:10px;border-radius:999px;background:rgba(255,255,255,.06);
+      border:1px solid rgba(32,53,85,.75);
+      overflow:hidden;
+    }
+    .scorebar > div{height:100%;background: linear-gradient(90deg, #60a5fa, #34d399);width:0%}
+    .tagline{font-size:12px;color:rgba(159,178,214,.92);margin:0}
+    .small{font-size:12px}
+    .right{display:flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+    .toast{
+      position:fixed;left:50%;bottom:18px;transform:translateX(-50%);
+      background: rgba(15,27,51,.92);
+      border:1px solid rgba(32,53,85,.9);
+      border-radius:14px;padding:10px 12px;box-shadow: var(--shadow);
+      font-size:13px;color:rgba(230,238,252,.95);
+      opacity:0;pointer-events:none;transition:.22s;
+      max-width:min(680px, calc(100vw - 24px));
+    }
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(-4px)}
+    .badge{
+      font-size:11px;border-radius:999px;padding:4px 8px;border:1px solid rgba(32,53,85,.8);
+      color:rgba(230,238,252,.88);background:rgba(255,255,255,.02);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Minecraft Bedrock — Map Rating Tracker</h1>
+        <div class="sub">Create players & maps, rate them, search, and review everything you’ve rated.</div>
+      </div>
+      <div class="top-actions">
+        <button class="secondary" id="btnExport">Export JSON</button>
+        <button class="secondary" id="btnImport">Import JSON</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" />
+        <button class="danger" id="btnReset">Reset (Clear All)</button>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- LEFT: Search + Player list -->
+      <div class="card">
+        <h2>
+          <span>Find players / maps</span>
+          <span class="pill" id="countsPill">0 players • 0 maps</span>
+        </h2>
+        <div class="body">
+          <div class="field">
+            <label for="search">Search (player name or map name)</label>
+            <input id="search" placeholder="e.g. Alex, SkyWars, Adventure..." />
+            <div class="hint">Tip: results include players and maps. Click a player to see their maps.</div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="right">
+            <span class="badge" id="filterBadge">Showing: All players</span>
+          </div>
+
+          <div style="height:10px"></div>
+          <div class="list" id="playerList"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Details + Create/Rate -->
+      <div class="card">
+        <h2>
+          <span id="detailsTitle">Details</span>
+          <span class="pill" id="selectionPill">No selection</span>
+        </h2>
+        <div class="body">
+          <!-- Summary KPIs -->
+          <div class="kpi">
+            <div class="box">
+              <div class="num" id="kpiPlayers">0</div>
+              <div class="lbl">Players</div>
+            </div>
+            <div class="box">
+              <div class="num" id="kpiMaps">0</div>
+              <div class="lbl">Maps</div>
+            </div>
+            <div class="box">
+              <div class="num" id="kpiRatings">0</div>
+              <div class="lbl">Ratings saved</div>
+            </div>
+            <div class="box">
+              <div class="num" id="kpiAvg">—</div>
+              <div class="lbl">Avg overall (0–10)</div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <!-- Create Player + Map -->
+          <div class="section">
+            <div class="two-col">
+              <div>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
+                  <h3 style="margin:0;font-size:14px">Create / Open</h3>
+                  <p class="tagline">If it already exists, it will open it.</p>
+                </div>
+                <div style="height:10px"></div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="newPlayer">Player name</label>
+                    <input id="newPlayer" placeholder="e.g. BuilderPro123" />
+                  </div>
+                  <div class="field">
+                    <label for="newMap">Map name</label>
+                    <input id="newMap" placeholder="e.g. Parkour Temple" />
+                  </div>
+                </div>
+
+                <div style="height:10px"></div>
+                <div class="right">
+                  <button class="secondary" id="btnCreatePlayer">Create/Open Player</button>
+                  <button id="btnCreateMap">Create/Open Map (for selected player)</button>
+                </div>
+
+                <div style="height:10px"></div>
+                <div class="hint">
+                  Notes: To create a map you must select a player (or create/open one first).
+                </div>
+              </div>
+
+              <div>
+                <h3 style="margin:0;font-size:14px">Selected player’s maps</h3>
+                <p class="tagline" id="mapsSubtitle">Select a player to view maps.</p>
+                <div style="height:10px"></div>
+                <div class="list" id="mapList"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <!-- Rating Form -->
+          <div class="section">
+            <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap">
+              <h3 style="margin:0;font-size:14px">Rate the map</h3>
+              <div class="pill" id="rateHint">Select a player + map to rate</div>
+            </div>
+
+            <div style="height:10px"></div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="building">Building / Design (0–10)</label>
+                <input id="building" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8.5" />
+              </div>
+              <div class="field">
+                <label for="commands">Commands / Redstone (0–10)</label>
+                <input id="commands" type="number" min="0" max="10" step="0.5" placeholder="e.g. 7" />
+              </div>
+              <div class="field">
+                <label for="enjoyable">Enjoyable / Fun (0–10)</label>
+                <input id="enjoyable" type="number" min="0" max="10" step="0.5" placeholder="e.g. 9" />
+              </div>
+              <div class="field">
+                <label for="difficulty">Difficulty balance (0–10)</label>
+                <input id="difficulty" type="number" min="0" max="10" step="0.5" placeholder="e.g. 6.5" />
+              </div>
+              <div class="field">
+                <label for="performance">Performance / Lag (0–10)</label>
+                <input id="performance" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8" />
+              </div>
+              <div class="field">
+                <label for="overall">Overall (0–10)</label>
+                <input id="overall" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8.5" />
+              </div>
+            </div>
+
+            <div style="height:10px"></div>
+
+            <div class="field">
+              <label for="notes">Notes (bugs, highlights, suggestions, commands used, etc.)</label>
+              <textarea id="notes" placeholder="Write anything you want to remember..."></textarea>
+            </div>
+
+            <div style="height:12px"></div>
+            <div class="right">
+              <button class="secondary" id="btnFillOverall">Auto-calc Overall (avg)</button>
+              <button id="btnSaveRating">Save rating</button>
+              <button class="danger" id="btnDeleteRating">Delete rating</button>
+            </div>
+
+            <div style="height:10px"></div>
+            <div>
+              <div class="small muted">Overall preview</div>
+              <div style="height:8px"></div>
+              <div class="scorebar" aria-label="overall score bar"><div id="overallBar"></div></div>
+              <div style="height:8px"></div>
+              <div class="small muted" id="lastUpdated">Last updated: —</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    /**
+     * Data model (stored in localStorage):
+     * {
+     *   version: 1,
+     *   players: {
+     *     "playerId": { id, name, createdAt }
+     *   },
+     *   maps: {
+     *     "mapId": { id, playerId, name, createdAt }
+     *   },
+     *   ratings: {
+     *     "mapId": { building, commands, enjoyable, difficulty, performance, overall, notes, updatedAt }
+     *   }
+     * }
+     */
+
+    const STORAGE_KEY = "mc_map_ratings_v1";
+
+    const $ = (id) => document.getElementById(id);
+
+    const els = {
+      search: $("search"),
+      playerList: $("playerList"),
+      mapList: $("mapList"),
+
+      countsPill: $("countsPill"),
+      filterBadge: $("filterBadge"),
+
+      detailsTitle: $("detailsTitle"),
+      selectionPill: $("selectionPill"),
+      mapsSubtitle: $("mapsSubtitle"),
+      rateHint: $("rateHint"),
+
+      newPlayer: $("newPlayer"),
+      newMap: $("newMap"),
+      btnCreatePlayer: $("btnCreatePlayer"),
+      btnCreateMap: $("btnCreateMap"),
+
+      building: $("building"),
+      commands: $("commands"),
+      enjoyable: $("enjoyable"),
+      difficulty: $("difficulty"),
+      performance: $("performance"),
+      overall: $("overall"),
+      notes: $("notes"),
+
+      btnFillOverall: $("btnFillOverall"),
+      btnSaveRating: $("btnSaveRating"),
+      btnDeleteRating: $("btnDeleteRating"),
+
+      kpiPlayers: $("kpiPlayers"),
+      kpiMaps: $("kpiMaps"),
+      kpiRatings: $("kpiRatings"),
+      kpiAvg: $("kpiAvg"),
+
+      overallBar: $("overallBar"),
+      lastUpdated: $("lastUpdated"),
+
+      btnExport: $("btnExport"),
+      btnImport: $("btnImport"),
+      importFile: $("importFile"),
+      btnReset: $("btnReset"),
+
+      toast: $("toast"),
+    };
+
+    let state = {
+      data: loadData(),
+      selectedPlayerId: null,
+      selectedMapId: null,
+      searchQuery: ""
+    };
+
+    function nowIso() { return new Date().toISOString(); }
+
+    function uid(prefix="id") {
+      return prefix + "_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
+    }
+
+    function normalizeName(s) {
+      return (s ?? "").trim().replace(/\s+/g, " ");
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { version: 1, players: {}, maps: {}, ratings: {} };
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") throw new Error("Bad data");
+        // minimal migration guard
+        return {
+          version: 1,
+          players: parsed.players || {},
+          maps: parsed.maps || {},
+          ratings: parsed.ratings || {}
+        };
+      } catch (e) {
+        return { version: 1, players: {}, maps: {}, ratings: {} };
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      render();
+    }
+
+    function toast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => els.toast.classList.remove("show"), 1800);
+    }
+
+    function clampScore(v) {
+      if (v === "" || v === null || v === undefined) return null;
+      const n = Number(v);
+      if (!Number.isFinite(n)) return null;
+      return Math.max(0, Math.min(10, n));
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "—";
+      return d.toLocaleString();
+    }
+
+    function getPlayersArray() {
+      return Object.values(state.data.players).sort((a,b)=>a.name.localeCompare(b.name));
+    }
+
+    function getMapsForPlayer(playerId) {
+      return Object.values(state.data.maps)
+        .filter(m => m.playerId === playerId)
+        .sort((a,b)=>a.name.localeCompare(b.name));
+    }
+
+    function getRatingForMap(mapId) {
+      return state.data.ratings[mapId] || null;
+    }
+
+    function countRatings() {
+      return Object.keys(state.data.ratings).length;
+    }
+
+    function avgOverall() {
+      const vals = Object.values(state.data.ratings)
+        .map(r => clampScore(r.overall))
+        .filter(v => v !== null);
+      if (!vals.length) return null;
+      return vals.reduce((a,b)=>a+b,0) / vals.length;
+    }
+
+    function ensurePlayer(name) {
+      name = normalizeName(name);
+      if (!name) return null;
+
+      const existing = Object.values(state.data.players).find(p => p.name.toLowerCase() === name.toLowerCase());
+      if (existing) return existing.id;
+
+      const id = uid("player");
+      state.data.players[id] = { id, name, createdAt: nowIso() };
+      return id;
+    }
+
+    function ensureMap(playerId, mapName) {
+      mapName = normalizeName(mapName);
+      if (!playerId || !mapName) return null;
+
+      const existing = Object.values(state.data.maps).find(m =>
+        m.playerId === playerId && m.name.toLowerCase() === mapName.toLowerCase()
+      );
+      if (existing) return existing.id;
+
+      const id = uid("map");
+      state.data.maps[id] = { id, playerId, name: mapName, createdAt: nowIso() };
+      return id;
+    }
+
+    function setSelectedPlayer(id) {
+      state.selectedPlayerId = id;
+      // auto-select first map if current map isn't from this player
+      const maps = getMapsForPlayer(id);
+      if (!maps.some(m => m.id === state.selectedMapId)) {
+        state.selectedMapId = maps.length ? maps[0].id : null;
+      }
+      render();
+    }
+
+    function setSelectedMap(mapId) {
+      state.selectedMapId = mapId;
+      render();
+    }
+
+    function currentPlayer() {
+      return state.selectedPlayerId ? state.data.players[state.selectedPlayerId] : null;
+    }
+
+    function currentMap() {
+      return state.selectedMapId ? state.data.maps[state.selectedMapId] : null;
+    }
+
+    function matchesSearchPlayer(player) {
+      const q = state.searchQuery.trim().toLowerCase();
+      if (!q) return true;
+
+      const playerName = player.name.toLowerCase();
+      if (playerName.includes(q)) return true;
+
+      // match if any map name matches
+      const maps = getMapsForPlayer(player.id);
+      return maps.some(m => m.name.toLowerCase().includes(q));
+    }
+
+    function renderPlayers() {
+      const players = getPlayersArray().filter(matchesSearchPlayer);
+
+      els.filterBadge.textContent = state.searchQuery.trim()
+        ? `Search: “${state.searchQuery.trim()}”`
+        : "Showing: All players";
+
+      if (!players.length) {
+        els.playerList.innerHTML = `
+          <div class="hint">
+            No players found. Create one on the right (Create/Open Player).
+          </div>
+        `;
+        return;
+      }
+
+      els.playerList.innerHTML = "";
+      for (const p of players) {
+        const maps = getMapsForPlayer(p.id);
+        const ratedCount = maps.filter(m => !!getRatingForMap(m.id)).length;
+
+        const row = document.createElement("div");
+        row.className = "row" + (p.id === state.selectedPlayerId ? " active" : "");
+        row.innerHTML = `
+          <div>
+            <div class="title">${escapeHtml(p.name)}</div>
+            <div class="meta">${maps.length} maps • ${ratedCount} rated</div>
+          </div>
+          <div class="pill">Open</div>
+        `;
+        row.addEventListener("click", () => setSelectedPlayer(p.id));
+        els.playerList.appendChild(row);
+      }
+    }
+
+    function renderMaps() {
+      const p = currentPlayer();
+      if (!p) {
+        els.mapsSubtitle.textContent = "Select a player to view maps.";
+        els.mapList.innerHTML = `<div class="hint">No player selected.</div>`;
+        return;
+      }
+
+      const maps = getMapsForPlayer(p.id);
+
+      els.mapsSubtitle.textContent = maps.length
+        ? `Maps by ${p.name}`
+        : `No maps yet for ${p.name}. Create one using “Create/Open Map”.`;
+
+      if (!maps.length) {
+        els.mapList.innerHTML = `<div class="hint">No maps for this player.</div>`;
+        return;
+      }
+
+      // optional search filter within maps
+      const q = state.searchQuery.trim().toLowerCase();
+      const filtered = q ? maps.filter(m => m.name.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) : maps;
+
+      els.mapList.innerHTML = "";
+      for (const m of filtered) {
+        const r = getRatingForMap(m.id);
+        const overall = r ? clampScore(r.overall) : null;
+
+        const row = document.createElement("div");
+        row.className = "row" + (m.id === state.selectedMapId ? " active" : "");
+        row.innerHTML = `
+          <div>
+            <div class="title">${escapeHtml(m.name)}</div>
+            <div class="meta">${r ? `Rated • Overall ${overall ?? "—"}/10` : "Not rated yet"}</div>
+          </div>
+          <div class="pill">${r ? "View" : "Rate"}</div>
+        `;
+        row.addEventListener("click", () => setSelectedMap(m.id));
+        els.mapList.appendChild(row);
+      }
+    }
+
+    function renderRatingForm() {
+      const p = currentPlayer();
+      const m = currentMap();
+
+      if (!p) {
+        els.detailsTitle.textContent = "Details";
+        els.selectionPill.textContent = "No selection";
+        els.rateHint.textContent = "Select a player + map to rate";
+        setFormEnabled(false);
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "Last updated: —";
+        return;
+      }
+
+      els.detailsTitle.textContent = "Details";
+      els.selectionPill.textContent = m ? `${p.name} • ${m.name}` : `${p.name}`;
+
+      if (!m) {
+        els.rateHint.textContent = "Select (or create) a map to rate";
+        setFormEnabled(false);
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "Last updated: —";
+        return;
+      }
+
+      els.rateHint.textContent = `Rating: ${p.name} • ${m.name}`;
+      setFormEnabled(true);
+
+      const r = getRatingForMap(m.id);
+      if (!r) {
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "Last updated: —";
+        return;
+      }
+
+      els.building.value = r.building ?? "";
+      els.commands.value = r.commands ?? "";
+      els.enjoyable.value = r.enjoyable ?? "";
+      els.difficulty.value = r.difficulty ?? "";
+      els.performance.value = r.performance ?? "";
+      els.overall.value = r.overall ?? "";
+      els.notes.value = r.notes ?? "";
+
+      updateOverallBar(clampScore(r.overall));
+      els.lastUpdated.textContent = "Last updated: " + formatDate(r.updatedAt);
+    }
+
+    function setFormEnabled(enabled) {
+      for (const el of [els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes, els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating]) {
+        el.disabled = !enabled;
+      }
+      els.btnCreateMap.disabled = !state.selectedPlayerId;
+    }
+
+    function clearForm() {
+      els.building.value = "";
+      els.commands.value = "";
+      els.enjoyable.value = "";
+      els.difficulty.value = "";
+      els.performance.value = "";
+      els.overall.value = "";
+      els.notes.value = "";
+    }
+
+    function updateOverallBar(score) {
+      const pct = score === null ? 0 : (score / 10) * 100;
+      els.overallBar.style.width = pct + "%";
+      if (score === null) {
+        els.overallBar.style.background = "linear-gradient(90deg, #60a5fa, #34d399)";
+      } else if (score >= 8) {
+        els.overallBar.style.background = "linear-gradient(90deg, #34d399, #60a5fa)";
+      } else if (score >= 5) {
+        els.overallBar.style.background = "linear-gradient(90deg, #fbbf24, #60a5fa)";
+      } else {
+        els.overallBar.style.background = "linear-gradient(90deg, #fb7185, #fbbf24)";
+      }
+    }
+
+    function renderKPIs() {
+      const players = Object.keys(state.data.players).length;
+      const maps = Object.keys(state.data.maps).length;
+      const ratings = countRatings();
+      const avg = avgOverall();
+
+      els.kpiPlayers.textContent = players;
+      els.kpiMaps.textContent = maps;
+      els.kpiRatings.textContent = ratings;
+      els.kpiAvg.textContent = avg === null ? "—" : avg.toFixed(1);
+
+      els.countsPill.textContent = `${players} players • ${maps} maps`;
+    }
+
+    function render() {
+      renderKPIs();
+      renderPlayers();
+      renderMaps();
+      renderRatingForm();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    // Actions
+    els.search.addEventListener("input", (e) => {
+      state.searchQuery = e.target.value || "";
+      render();
+    });
+
+    els.btnCreatePlayer.addEventListener("click", () => {
+      const name = normalizeName(els.newPlayer.value);
+      if (!name) return toast("Enter a player name.");
+      const id = ensurePlayer(name);
+      state.selectedPlayerId = id;
+      // keep selected map if belongs; otherwise select first
+      const maps = getMapsForPlayer(id);
+      state.selectedMapId = maps.length ? maps[0].id : null;
+      saveData();
+      toast("Player opened.");
+    });
+
+    els.btnCreateMap.addEventListener("click", () => {
+      const p = currentPlayer();
+      if (!p) return toast("Select or create a player first.");
+      const mapName = normalizeName(els.newMap.value);
+      if (!mapName) return toast("Enter a map name.");
+      const mapId = ensureMap(p.id, mapName);
+      state.selectedMapId = mapId;
+      saveData();
+      toast("Map opened.");
+    });
+
+    els.btnFillOverall.addEventListener("click", () => {
+      // Average of filled category scores (excluding overall)
+      const vals = [
+        clampScore(els.building.value),
+        clampScore(els.commands.value),
+        clampScore(els.enjoyable.value),
+        clampScore(els.difficulty.value),
+        clampScore(els.performance.value),
+      ].filter(v => v !== null);
+
+      if (!vals.length) return toast("Fill at least one category first.");
+      const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
+      const rounded = Math.round(avg * 2) / 2; // nearest 0.5
+      els.overall.value = rounded;
+      updateOverallBar(rounded);
+      toast("Overall auto-calculated.");
+    });
+
+    function saveRating() {
+      const p = currentPlayer();
+      const m = currentMap();
+      if (!p || !m) return toast("Select a player and map first.");
+
+      const rating = {
+        building: clampScore(els.building.value),
+        commands: clampScore(els.commands.value),
+        enjoyable: clampScore(els.enjoyable.value),
+        difficulty: clampScore(els.difficulty.value),
+        performance: clampScore(els.performance.value),
+        overall: clampScore(els.overall.value),
+        notes: (els.notes.value || "").trim(),
+        updatedAt: nowIso()
+      };
+
+      // If everything is empty, prevent accidental save
+      const hasAny =
+        rating.building !== null ||
+        rating.commands !== null ||
+        rating.enjoyable !== null ||
+        rating.difficulty !== null ||
+        rating.performance !== null ||
+        rating.overall !== null ||
+        rating.notes.length > 0;
+
+      if (!hasAny) return toast("Nothing to save (all fields empty).");
+
+      state.data.ratings[m.id] = rating;
+      saveData();
+      updateOverallBar(rating.overall);
+      toast("Rating saved.");
+    }
+
+    els.btnSaveRating.addEventListener("click", saveRating);
+
+    els.btnDeleteRating.addEventListener("click", () => {
+      const m = currentMap();
+      if (!m) return toast("Select a map first.");
+      if (!state.data.ratings[m.id]) return toast("No rating to delete.");
+      if (!confirm("Delete rating for this map?")) return;
+      delete state.data.ratings[m.id];
+      saveData();
+      toast("Rating deleted.");
+    });
+
+    // Keep overall bar reactive
+    els.overall.addEventListener("input", () => updateOverallBar(clampScore(els.overall.value)));
+
+    // Export / Import / Reset
+    els.btnExport.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "mc-map-ratings-export.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 500);
+      toast("Exported JSON.");
+    });
+
+    els.btnImport.addEventListener("click", () => els.importFile.click());
+
+    els.importFile.addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
+        if (!parsed.players || !parsed.maps || !parsed.ratings) throw new Error("Missing keys");
+        // basic merge (overwrite)
+        state.data = {
+          version: 1,
+          players: parsed.players || {},
+          maps: parsed.maps || {},
+          ratings: parsed.ratings || {}
+        };
+        state.selectedPlayerId = null;
+        state.selectedMapId = null;
+        saveData();
+        toast("Imported JSON.");
+      } catch (err) {
+        alert("Import failed: " + err.message);
+      } finally {
+        els.importFile.value = "";
+      }
+    });
+
+    els.btnReset.addEventListener("click", () => {
+      if (!confirm("This will clear ALL players, maps, and ratings on this device. Continue?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state.data = loadData();
+      state.selectedPlayerId = null;
+      state.selectedMapId = null;
+      state.searchQuery = "";
+      els.search.value = "";
+      render();
+      toast("Cleared.");
+    });
+
+    // Initial: if there is at least one player, select the first for convenience
+    function autoSelectFirst() {
+      const players = getPlayersArray();
+      if (players.length) {
+        state.selectedPlayerId = players[0].id;
+        const maps = getMapsForPlayer(players[0].id);
+        state.selectedMapId = maps.length ? maps[0].id : null;
+      }
+    }
+    autoSelectFirst();
+    render();
+  </script>
+</body>
+</html>
