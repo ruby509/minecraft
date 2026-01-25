@@ -61,6 +61,12 @@
       background: linear-gradient(180deg, rgba(251,113,133,.22), rgba(251,113,133,.10));
       border-color: rgba(251,113,133,.35);
     }
+    button:disabled, input:disabled, textarea:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+      filter:saturate(.7);
+    }
+
     .grid{
       margin-top:16px;
       display:grid;
@@ -156,9 +162,86 @@
       font-size:11px;border-radius:999px;padding:4px 8px;border:1px solid rgba(32,53,85,.8);
       color:rgba(230,238,252,.88);background:rgba(255,255,255,.02);
     }
+
+    /* Login overlay */
+    .overlay{
+      position:fixed;inset:0;
+      background: rgba(0,0,0,.55);
+      backdrop-filter: blur(10px);
+      display:none;
+      align-items:center;justify-content:center;
+      padding:16px;
+      z-index:9999;
+    }
+    .overlay.show{display:flex}
+    .modal{
+      width:min(560px, 100%);
+      border:1px solid rgba(32,53,85,.95);
+      background: linear-gradient(180deg, rgba(15,27,51,.96), rgba(12,22,43,.94));
+      border-radius:16px;
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .modal .hd{
+      padding:14px 16px;
+      border-bottom:1px solid rgba(32,53,85,.75);
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+    }
+    .modal .hd .t{font-weight:700}
+    .modal .bd{padding:14px 16px}
+    .modal .ft{
+      padding:14px 16px;
+      border-top:1px solid rgba(32,53,85,.75);
+      display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;
+    }
+    .denied{
+      font-size:14px;
+      line-height:1.5;
+      padding:12px;
+      border-radius:14px;
+      border:1px solid rgba(251,113,133,.35);
+      background: rgba(251,113,133,.10);
+    }
   </style>
 </head>
 <body>
+  <!-- Login / Access overlay -->
+  <div class="overlay" id="overlay">
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Login">
+      <div class="hd">
+        <div>
+          <div class="t">Access Required</div>
+          <div class="sub" style="color:rgba(159,178,214,.9);font-size:12px;margin-top:4px">
+            This site is controlled by the owner. Viewers are read-only.
+          </div>
+        </div>
+        <span class="pill" id="rolePill">Not logged in</span>
+      </div>
+      <div class="bd">
+        <div id="deniedBox" class="denied" style="display:none">
+          你已被擁有者拒絕存取
+        </div>
+
+        <div id="loginBox">
+          <div class="field">
+            <label for="loginKey">Login key (owner / viewer)</label>
+            <input id="loginKey" placeholder="Enter your key..." autocomplete="off" />
+            <div class="hint">
+              Owner key = full access. Viewer key = read-only. Rejected users see a denied message.
+              <br>
+              (Note: On GitHub Pages this is only a UI lock, not real security.)
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="ft">
+        <button class="secondary" id="btnLogout" style="display:none">Logout</button>
+        <button class="secondary" id="btnContinueViewer" style="display:none">Continue as viewer</button>
+        <button id="btnLogin">Login</button>
+      </div>
+    </div>
+  </div>
+
   <div class="wrap">
     <header>
       <div>
@@ -166,6 +249,7 @@
         <div class="sub">Create players & maps, rate them, search, and review everything you’ve rated.</div>
       </div>
       <div class="top-actions">
+        <span class="badge" id="accessBadge">Access: —</span>
         <button class="secondary" id="btnExport">Export JSON</button>
         <button class="secondary" id="btnImport">Import JSON</button>
         <input type="file" id="importFile" accept="application/json" style="display:none" />
@@ -340,26 +424,45 @@
 
   <script>
     /**
-     * Data model (stored in localStorage):
-     * {
-     *   version: 1,
-     *   players: {
-     *     "playerId": { id, name, createdAt }
-     *   },
-     *   maps: {
-     *     "mapId": { id, playerId, name, createdAt }
-     *   },
-     *   ratings: {
-     *     "mapId": { building, commands, enjoyable, difficulty, performance, overall, notes, updatedAt }
-     *   }
-     * }
+     * IMPORTANT REALITY CHECK
+     * This "login" is only a UI lock. On GitHub Pages (static hosting),
+     * you cannot securely prevent someone from viewing page content or bypassing JS.
+     * For real security + shared data, use Firebase/Supabase + Auth + DB rules.
      */
 
-    const STORAGE_KEY = "mc_map_ratings_v1";
+    /* =========================
+       ACCESS CONTROL CONFIG
+       =========================
+       - Set an OWNER_KEY only you know.
+       - Add VIEWER_KEYS for people you allow to view (read-only).
+       - Everyone else is denied and sees the Traditional Chinese message.
+    */
+    const ACCESS = {
+      OWNER_KEY: "kklk0501",
+      VIEWER_KEYS: [
+         "ruby&sik@forever",
+        // "friend-abc"
+      ],
+      DENIED_MESSAGE_ZH_TW: "你已被擁有者拒絕存取",
+      SESSION_KEY: "mc_access_session_v1"
+    };
 
+    const STORAGE_KEY = "mc_map_ratings_v1";
     const $ = (id) => document.getElementById(id);
 
     const els = {
+      // overlay
+      overlay: $("overlay"),
+      loginKey: $("loginKey"),
+      btnLogin: $("btnLogin"),
+      btnLogout: $("btnLogout"),
+      btnContinueViewer: $("btnContinueViewer"),
+      deniedBox: $("deniedBox"),
+      loginBox: $("loginBox"),
+      rolePill: $("rolePill"),
+      accessBadge: $("accessBadge"),
+
+      // app
       search: $("search"),
       playerList: $("playerList"),
       mapList: $("mapList"),
@@ -405,6 +508,143 @@
       toast: $("toast"),
     };
 
+    // access state
+    const accessState = {
+      role: "none", // "owner" | "viewer" | "denied" | "none"
+      key: null
+    };
+
+    function setRole(role, key=null){
+      accessState.role = role;
+      accessState.key = key;
+
+      // persist session (still not secure)
+      localStorage.setItem(ACCESS.SESSION_KEY, JSON.stringify({ role, key }));
+
+      // update UI badge
+      const label =
+        role === "owner" ? "Owner (full access)" :
+        role === "viewer" ? "Viewer (read-only)" :
+        role === "denied" ? "Denied" : "—";
+      els.accessBadge.textContent = "Access: " + label;
+
+      applyPermissions();
+      render();
+    }
+
+    function loadSession(){
+      try{
+        const raw = localStorage.getItem(ACCESS.SESSION_KEY);
+        if(!raw) return null;
+        const parsed = JSON.parse(raw);
+        if(!parsed || typeof parsed !== "object") return null;
+        return parsed;
+      }catch{
+        return null;
+      }
+    }
+
+    function evaluateKey(k){
+      const key = (k || "").trim();
+      if(!key) return "denied";
+      if(key === ACCESS.OWNER_KEY) return "owner";
+      if(ACCESS.VIEWER_KEYS.includes(key)) return "viewer";
+      return "denied";
+    }
+
+    function showOverlay(mode){
+      // mode: "login" | "denied" | "hidden"
+      if(mode === "hidden"){
+        els.overlay.classList.remove("show");
+        return;
+      }
+      els.overlay.classList.add("show");
+
+      if(mode === "denied"){
+        els.deniedBox.style.display = "block";
+        els.deniedBox.textContent = ACCESS.DENIED_MESSAGE_ZH_TW;
+        els.loginBox.style.display = "none";
+        els.btnLogin.style.display = "none";
+        els.btnContinueViewer.style.display = "none";
+        els.btnLogout.style.display = "inline-flex";
+        els.rolePill.textContent = "Denied";
+      }else{
+        els.deniedBox.style.display = "none";
+        els.loginBox.style.display = "block";
+        els.btnLogin.style.display = "inline-flex";
+        els.btnContinueViewer.style.display = "none";
+        els.btnLogout.style.display = "none";
+        els.rolePill.textContent = "Not logged in";
+        setTimeout(()=>els.loginKey.focus(), 50);
+      }
+    }
+
+    function applyPermissions(){
+      const isOwner = accessState.role === "owner";
+      const canView = accessState.role === "owner" || accessState.role === "viewer";
+
+      // If denied, block everything behind overlay
+      if(!canView){
+        showOverlay("denied");
+      }else{
+        showOverlay("hidden");
+      }
+
+      // Read-only enforcement: disable all mutating actions for non-owner
+      const disable = !isOwner;
+
+      // Top actions
+      els.btnExport.disabled = disable;
+      els.btnImport.disabled = disable;
+      els.btnReset.disabled = disable;
+
+      // Create actions
+      els.newPlayer.disabled = disable;
+      els.newMap.disabled = disable;
+      els.btnCreatePlayer.disabled = disable;
+      // btnCreateMap is also gated by selectedPlayer; we handle in setFormEnabled too
+      // but keep baseline disabled for viewers:
+      if(disable) els.btnCreateMap.disabled = true;
+
+      // Rating actions/inputs (also gated by selection)
+      for (const el of [
+        els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes,
+        els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating
+      ]) {
+        el.disabled = disable ? true : el.disabled; // owner logic handled elsewhere
+      }
+
+      // Search stays enabled for viewers
+      els.search.disabled = !canView;
+    }
+
+    // Login handlers
+    els.btnLogin.addEventListener("click", () => {
+      const role = evaluateKey(els.loginKey.value);
+      if(role === "denied"){
+        setRole("denied", null);
+        showOverlay("denied");
+        return;
+      }
+      setRole(role, (els.loginKey.value || "").trim());
+      toast(role === "owner" ? "Logged in as owner." : "Logged in as viewer (read-only).");
+    });
+
+    els.loginKey.addEventListener("keydown", (e) => {
+      if(e.key === "Enter") els.btnLogin.click();
+    });
+
+    els.btnLogout.addEventListener("click", () => {
+      localStorage.removeItem(ACCESS.SESSION_KEY);
+      accessState.role = "none";
+      accessState.key = null;
+      els.loginKey.value = "";
+      showOverlay("login");
+      applyPermissions();
+    });
+
+    // ======= Original app logic (unchanged except permission gating) =======
+
     let state = {
       data: loadData(),
       selectedPlayerId: null,
@@ -413,14 +653,10 @@
     };
 
     function nowIso() { return new Date().toISOString(); }
-
     function uid(prefix="id") {
       return prefix + "_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
     }
-
-    function normalizeName(s) {
-      return (s ?? "").trim().replace(/\s+/g, " ");
-    }
+    function normalizeName(s) { return (s ?? "").trim().replace(/\s+/g, " "); }
 
     function loadData() {
       try {
@@ -428,7 +664,6 @@
         if (!raw) return { version: 1, players: {}, maps: {}, ratings: {} };
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== "object") throw new Error("Bad data");
-        // minimal migration guard
         return {
           version: 1,
           players: parsed.players || {},
@@ -441,6 +676,12 @@
     }
 
     function saveData() {
+      // only owner can mutate
+      if(accessState.role !== "owner"){
+        toast("Read-only: only owner can modify data.");
+        render();
+        return;
+      }
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
       render();
     }
@@ -476,13 +717,8 @@
         .sort((a,b)=>a.name.localeCompare(b.name));
     }
 
-    function getRatingForMap(mapId) {
-      return state.data.ratings[mapId] || null;
-    }
-
-    function countRatings() {
-      return Object.keys(state.data.ratings).length;
-    }
+    function getRatingForMap(mapId) { return state.data.ratings[mapId] || null; }
+    function countRatings() { return Object.keys(state.data.ratings).length; }
 
     function avgOverall() {
       const vals = Object.values(state.data.ratings)
@@ -495,10 +731,8 @@
     function ensurePlayer(name) {
       name = normalizeName(name);
       if (!name) return null;
-
       const existing = Object.values(state.data.players).find(p => p.name.toLowerCase() === name.toLowerCase());
       if (existing) return existing.id;
-
       const id = uid("player");
       state.data.players[id] = { id, name, createdAt: nowIso() };
       return id;
@@ -507,12 +741,10 @@
     function ensureMap(playerId, mapName) {
       mapName = normalizeName(mapName);
       if (!playerId || !mapName) return null;
-
       const existing = Object.values(state.data.maps).find(m =>
         m.playerId === playerId && m.name.toLowerCase() === mapName.toLowerCase()
       );
       if (existing) return existing.id;
-
       const id = uid("map");
       state.data.maps[id] = { id, playerId, name: mapName, createdAt: nowIso() };
       return id;
@@ -520,7 +752,6 @@
 
     function setSelectedPlayer(id) {
       state.selectedPlayerId = id;
-      // auto-select first map if current map isn't from this player
       const maps = getMapsForPlayer(id);
       if (!maps.some(m => m.id === state.selectedMapId)) {
         state.selectedMapId = maps.length ? maps[0].id : null;
@@ -533,22 +764,14 @@
       render();
     }
 
-    function currentPlayer() {
-      return state.selectedPlayerId ? state.data.players[state.selectedPlayerId] : null;
-    }
-
-    function currentMap() {
-      return state.selectedMapId ? state.data.maps[state.selectedMapId] : null;
-    }
+    function currentPlayer() { return state.selectedPlayerId ? state.data.players[state.selectedPlayerId] : null; }
+    function currentMap() { return state.selectedMapId ? state.data.maps[state.selectedMapId] : null; }
 
     function matchesSearchPlayer(player) {
       const q = state.searchQuery.trim().toLowerCase();
       if (!q) return true;
-
       const playerName = player.name.toLowerCase();
       if (playerName.includes(q)) return true;
-
-      // match if any map name matches
       const maps = getMapsForPlayer(player.id);
       return maps.some(m => m.name.toLowerCase().includes(q));
     }
@@ -561,11 +784,7 @@
         : "Showing: All players";
 
       if (!players.length) {
-        els.playerList.innerHTML = `
-          <div class="hint">
-            No players found. Create one on the right (Create/Open Player).
-          </div>
-        `;
+        els.playerList.innerHTML = `<div class="hint">No players found.</div>`;
         return;
       }
 
@@ -597,17 +816,15 @@
       }
 
       const maps = getMapsForPlayer(p.id);
-
       els.mapsSubtitle.textContent = maps.length
         ? `Maps by ${p.name}`
-        : `No maps yet for ${p.name}. Create one using “Create/Open Map”.`;
+        : `No maps yet for ${p.name}.`;
 
       if (!maps.length) {
         els.mapList.innerHTML = `<div class="hint">No maps for this player.</div>`;
         return;
       }
 
-      // optional search filter within maps
       const q = state.searchQuery.trim().toLowerCase();
       const filtered = q ? maps.filter(m => m.name.toLowerCase().includes(q) || p.name.toLowerCase().includes(q)) : maps;
 
@@ -681,10 +898,26 @@
     }
 
     function setFormEnabled(enabled) {
+      const isOwner = accessState.role === "owner";
+      const canEdit = isOwner;
+
+      // If viewer: always disable inputs even if enabled=true
+      const finalEnabled = enabled && canEdit;
+
       for (const el of [els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes, els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating]) {
-        el.disabled = !enabled;
+        el.disabled = !finalEnabled;
       }
-      els.btnCreateMap.disabled = !state.selectedPlayerId;
+
+      // Create map button: owner only + needs selected player
+      els.btnCreateMap.disabled = !(isOwner && state.selectedPlayerId);
+      els.btnCreatePlayer.disabled = !isOwner;
+      els.newPlayer.disabled = !isOwner;
+      els.newMap.disabled = !isOwner;
+
+      // Export/import/reset: owner only
+      els.btnExport.disabled = !isOwner;
+      els.btnImport.disabled = !isOwner;
+      els.btnReset.disabled = !isOwner;
     }
 
     function clearForm() {
@@ -748,11 +981,11 @@
     });
 
     els.btnCreatePlayer.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const name = normalizeName(els.newPlayer.value);
       if (!name) return toast("Enter a player name.");
       const id = ensurePlayer(name);
       state.selectedPlayerId = id;
-      // keep selected map if belongs; otherwise select first
       const maps = getMapsForPlayer(id);
       state.selectedMapId = maps.length ? maps[0].id : null;
       saveData();
@@ -760,6 +993,7 @@
     });
 
     els.btnCreateMap.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const p = currentPlayer();
       if (!p) return toast("Select or create a player first.");
       const mapName = normalizeName(els.newMap.value);
@@ -771,7 +1005,7 @@
     });
 
     els.btnFillOverall.addEventListener("click", () => {
-      // Average of filled category scores (excluding overall)
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const vals = [
         clampScore(els.building.value),
         clampScore(els.commands.value),
@@ -782,13 +1016,14 @@
 
       if (!vals.length) return toast("Fill at least one category first.");
       const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
-      const rounded = Math.round(avg * 2) / 2; // nearest 0.5
+      const rounded = Math.round(avg * 2) / 2;
       els.overall.value = rounded;
       updateOverallBar(rounded);
       toast("Overall auto-calculated.");
     });
 
     function saveRating() {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const p = currentPlayer();
       const m = currentMap();
       if (!p || !m) return toast("Select a player and map first.");
@@ -801,10 +1036,9 @@
         performance: clampScore(els.performance.value),
         overall: clampScore(els.overall.value),
         notes: (els.notes.value || "").trim(),
-        updatedAt: nowIso()
+        updatedAt: new Date().toISOString()
       };
 
-      // If everything is empty, prevent accidental save
       const hasAny =
         rating.building !== null ||
         rating.commands !== null ||
@@ -821,10 +1055,10 @@
       updateOverallBar(rating.overall);
       toast("Rating saved.");
     }
-
     els.btnSaveRating.addEventListener("click", saveRating);
 
     els.btnDeleteRating.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const m = currentMap();
       if (!m) return toast("Select a map first.");
       if (!state.data.ratings[m.id]) return toast("No rating to delete.");
@@ -834,11 +1068,10 @@
       toast("Rating deleted.");
     });
 
-    // Keep overall bar reactive
     els.overall.addEventListener("input", () => updateOverallBar(clampScore(els.overall.value)));
 
-    // Export / Import / Reset
     els.btnExport.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -850,9 +1083,13 @@
       toast("Exported JSON.");
     });
 
-    els.btnImport.addEventListener("click", () => els.importFile.click());
+    els.btnImport.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
+      els.importFile.click();
+    });
 
     els.importFile.addEventListener("change", async (e) => {
+      if(accessState.role !== "owner") return;
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       try {
@@ -860,7 +1097,6 @@
         const parsed = JSON.parse(text);
         if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
         if (!parsed.players || !parsed.maps || !parsed.ratings) throw new Error("Missing keys");
-        // basic merge (overwrite)
         state.data = {
           version: 1,
           players: parsed.players || {},
@@ -879,6 +1115,7 @@
     });
 
     els.btnReset.addEventListener("click", () => {
+      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       if (!confirm("This will clear ALL players, maps, and ratings on this device. Continue?")) return;
       localStorage.removeItem(STORAGE_KEY);
       state.data = loadData();
@@ -890,7 +1127,6 @@
       toast("Cleared.");
     });
 
-    // Initial: if there is at least one player, select the first for convenience
     function autoSelectFirst() {
       const players = getPlayersArray();
       if (players.length) {
@@ -899,8 +1135,27 @@
         state.selectedMapId = maps.length ? maps[0].id : null;
       }
     }
-    autoSelectFirst();
-    render();
+
+    // Boot
+    (function init(){
+      // load session and enforce access wall
+      const sess = loadSession();
+      if(sess && (sess.role === "owner" || sess.role === "viewer")){
+        // still validate key (in case you changed it in code)
+        const role = evaluateKey(sess.key);
+        if(role === "owner" || role === "viewer"){
+          setRole(role, sess.key);
+        }else{
+          setRole("denied", null);
+        }
+      }else{
+        showOverlay("login");
+        applyPermissions();
+      }
+
+      autoSelectFirst();
+      render();
+    })();
   </script>
 </body>
 </html>
