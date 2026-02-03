@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Minecraft Map Ratings</title>
+  <title>Minecraft 地圖評分</title>
   <style>
     :root{
       --bg:#0b1220;
@@ -36,6 +36,7 @@
     header h1{margin:0;font-size:18px;letter-spacing:.2px}
     header .sub{color:var(--muted);font-size:12px;margin-top:2px}
     .top-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+
     button, input, select, textarea{
       font:inherit;
       color:var(--text);
@@ -101,6 +102,7 @@
       border:1px solid rgba(32,53,85,.9);
       background: rgba(255,255,255,.02);
       font-size:12px;color:rgba(230,238,252,.9);
+      white-space:nowrap;
     }
     .list{display:flex;flex-direction:column;gap:8px}
     .row{
@@ -161,120 +163,46 @@
     .badge{
       font-size:11px;border-radius:999px;padding:4px 8px;border:1px solid rgba(32,53,85,.8);
       color:rgba(230,238,252,.88);background:rgba(255,255,255,.02);
-    }
-
-    /* Login overlay */
-    .overlay{
-      position:fixed;inset:0;
-      background: rgba(0,0,0,.55);
-      backdrop-filter: blur(10px);
-      display:none;
-      align-items:center;justify-content:center;
-      padding:16px;
-      z-index:9999;
-    }
-    .overlay.show{display:flex}
-    .modal{
-      width:min(560px, 100%);
-      border:1px solid rgba(32,53,85,.95);
-      background: linear-gradient(180deg, rgba(15,27,51,.96), rgba(12,22,43,.94));
-      border-radius:16px;
-      box-shadow: var(--shadow);
+      max-width: 100%;
       overflow:hidden;
-    }
-    .modal .hd{
-      padding:14px 16px;
-      border-bottom:1px solid rgba(32,53,85,.75);
-      display:flex;align-items:center;justify-content:space-between;gap:12px;
-    }
-    .modal .hd .t{font-weight:700}
-    .modal .bd{padding:14px 16px}
-    .modal .ft{
-      padding:14px 16px;
-      border-top:1px solid rgba(32,53,85,.75);
-      display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;
-    }
-    .denied{
-      font-size:14px;
-      line-height:1.5;
-      padding:12px;
-      border-radius:14px;
-      border:1px solid rgba(251,113,133,.35);
-      background: rgba(251,113,133,.10);
+      text-overflow: ellipsis;
+      white-space:nowrap;
     }
   </style>
 </head>
 <body>
-  <!-- Login / Access overlay -->
-  <div class="overlay" id="overlay">
-    <div class="modal" role="dialog" aria-modal="true" aria-label="Login">
-      <div class="hd">
-        <div>
-          <div class="t">Access Required</div>
-          <div class="sub" style="color:rgba(159,178,214,.9);font-size:12px;margin-top:4px">
-            This site is controlled by the owner. Viewers are read-only.
-          </div>
-        </div>
-        <span class="pill" id="rolePill">Not logged in</span>
-      </div>
-      <div class="bd">
-        <div id="deniedBox" class="denied" style="display:none">
-          你已被擁有者拒絕存取
-        </div>
-
-        <div id="loginBox">
-          <div class="field">
-            <label for="loginKey">Login key (owner / viewer)</label>
-            <input id="loginKey" placeholder="Enter your key..." autocomplete="off" />
-            <div class="hint">
-              Owner key = full access. Viewer key = read-only. Rejected users see a denied message.
-              <br>
-              (Note: On GitHub Pages this is only a UI lock, not real security.)
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="ft">
-        <button class="secondary" id="btnLogout" style="display:none">Logout</button>
-        <button class="secondary" id="btnContinueViewer" style="display:none">Continue as viewer</button>
-        <button id="btnLogin">Login</button>
-      </div>
-    </div>
-  </div>
-
   <div class="wrap">
     <header>
       <div>
-        <h1>Minecraft Bedrock — Map Rating Tracker</h1>
-        <div class="sub">Create players & maps, rate them, search, and review everything you’ve rated.</div>
+        <h1>Minecraft Bedrock — 地圖評分追蹤器</h1>
+        <div class="sub">建立玩家與地圖、評分、搜尋，並查看你評過的所有內容。</div>
       </div>
       <div class="top-actions">
-        <span class="badge" id="accessBadge">Access: —</span>
-        <button class="secondary" id="btnExport">Export JSON</button>
-        <button class="secondary" id="btnImport">Import JSON</button>
-        <input type="file" id="importFile" accept="application/json" style="display:none" />
-        <button class="danger" id="btnReset">Reset (Clear All)</button>
+        <span class="pill" id="authPill">未登入（使用本機儲存）</span>
+        <button class="secondary" id="btnLogin">使用 Google 登入</button>
+        <button class="secondary" id="btnLogout" style="display:none">登出</button>
+        <button class="danger" id="btnReset">重設（清除全部）</button>
       </div>
     </header>
 
     <div class="grid">
-      <!-- LEFT: Search + Player list -->
+      <!-- LEFT -->
       <div class="card">
         <h2>
-          <span>Find players / maps</span>
-          <span class="pill" id="countsPill">0 players • 0 maps</span>
+          <span>搜尋玩家 / 地圖</span>
+          <span class="pill" id="countsPill">0 位玩家 • 0 張地圖</span>
         </h2>
         <div class="body">
           <div class="field">
-            <label for="search">Search (player name or map name)</label>
-            <input id="search" placeholder="e.g. Alex, SkyWars, Adventure..." />
-            <div class="hint">Tip: results include players and maps. Click a player to see their maps.</div>
+            <label for="search">搜尋（玩家名稱或地圖名稱）</label>
+            <input id="search" placeholder="例如：Alex、SkyWars、冒險..." />
+            <div class="hint">提示：結果會包含玩家與地圖。點選玩家可查看他的地圖。</div>
           </div>
 
           <div class="hr"></div>
 
           <div class="right">
-            <span class="badge" id="filterBadge">Showing: All players</span>
+            <span class="badge" id="filterBadge">顯示：全部玩家</span>
           </div>
 
           <div style="height:10px"></div>
@@ -282,71 +210,69 @@
         </div>
       </div>
 
-      <!-- RIGHT: Details + Create/Rate -->
+      <!-- RIGHT -->
       <div class="card">
         <h2>
-          <span id="detailsTitle">Details</span>
-          <span class="pill" id="selectionPill">No selection</span>
+          <span id="detailsTitle">詳細資訊</span>
+          <span class="pill" id="selectionPill">尚未選取</span>
         </h2>
         <div class="body">
-          <!-- Summary KPIs -->
           <div class="kpi">
             <div class="box">
               <div class="num" id="kpiPlayers">0</div>
-              <div class="lbl">Players</div>
+              <div class="lbl">玩家</div>
             </div>
             <div class="box">
               <div class="num" id="kpiMaps">0</div>
-              <div class="lbl">Maps</div>
+              <div class="lbl">地圖</div>
             </div>
             <div class="box">
               <div class="num" id="kpiRatings">0</div>
-              <div class="lbl">Ratings saved</div>
+              <div class="lbl">已儲存評分</div>
             </div>
             <div class="box">
               <div class="num" id="kpiAvg">—</div>
-              <div class="lbl">Avg overall (0–10)</div>
+              <div class="lbl">整體平均（0–10）</div>
             </div>
           </div>
 
           <div class="hr"></div>
 
-          <!-- Create Player + Map -->
           <div class="section">
             <div class="two-col">
               <div>
                 <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;">
-                  <h3 style="margin:0;font-size:14px">Create / Open</h3>
-                  <p class="tagline">If it already exists, it will open it.</p>
+                  <h3 style="margin:0;font-size:14px">建立 / 開啟</h3>
+                  <p class="tagline">若已存在，會直接開啟。</p>
                 </div>
                 <div style="height:10px"></div>
 
                 <div class="form-grid">
                   <div class="field">
-                    <label for="newPlayer">Player name</label>
-                    <input id="newPlayer" placeholder="e.g. BuilderPro123" />
+                    <label for="newPlayer">玩家名稱</label>
+                    <input id="newPlayer" placeholder="例如：BuilderPro123" />
                   </div>
                   <div class="field">
-                    <label for="newMap">Map name</label>
-                    <input id="newMap" placeholder="e.g. Parkour Temple" />
+                    <label for="newMap">地圖名稱</label>
+                    <input id="newMap" placeholder="例如：跑酷神殿" />
                   </div>
                 </div>
 
                 <div style="height:10px"></div>
                 <div class="right">
-                  <button class="secondary" id="btnCreatePlayer">Create/Open Player</button>
-                  <button id="btnCreateMap">Create/Open Map (for selected player)</button>
+                  <button class="secondary" id="btnCreatePlayer">建立/開啟玩家</button>
+                  <button id="btnCreateMap">建立/開啟地圖（對目前選取玩家）</button>
                 </div>
 
                 <div style="height:10px"></div>
                 <div class="hint">
-                  Notes: To create a map you must select a player (or create/open one first).
+                  注意：要建立地圖必須先選取玩家（或先建立/開啟一位玩家）。
                 </div>
               </div>
 
               <div>
-                <h3 style="margin:0;font-size:14px">Selected player’s maps</h3>
-                <p class="tagline" id="mapsSubtitle">Select a player to view maps.</p>
+                <h3 style="margin:0;font-size:14px">已選玩家的地圖</h3>
+                <p class="tagline" id="mapsSubtitle">選取玩家以查看地圖。</p>
                 <div style="height:10px"></div>
                 <div class="list" id="mapList"></div>
               </div>
@@ -355,63 +281,62 @@
 
           <div class="hr"></div>
 
-          <!-- Rating Form -->
           <div class="section">
             <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap">
-              <h3 style="margin:0;font-size:14px">Rate the map</h3>
-              <div class="pill" id="rateHint">Select a player + map to rate</div>
+              <h3 style="margin:0;font-size:14px">為地圖評分</h3>
+              <div class="pill" id="rateHint">請先選取玩家與地圖再評分</div>
             </div>
 
             <div style="height:10px"></div>
 
             <div class="form-grid">
               <div class="field">
-                <label for="building">Building / Design (0–10)</label>
-                <input id="building" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8.5" />
+                <label for="building">建築 / 設計（0–10）</label>
+                <input id="building" type="number" min="0" max="10" step="0.5" placeholder="例如：8.5" />
               </div>
               <div class="field">
-                <label for="commands">Commands / Redstone (0–10)</label>
-                <input id="commands" type="number" min="0" max="10" step="0.5" placeholder="e.g. 7" />
+                <label for="commands">指令 / 紅石（0–10）</label>
+                <input id="commands" type="number" min="0" max="10" step="0.5" placeholder="例如：7" />
               </div>
               <div class="field">
-                <label for="enjoyable">Enjoyable / Fun (0–10)</label>
-                <input id="enjoyable" type="number" min="0" max="10" step="0.5" placeholder="e.g. 9" />
+                <label for="enjoyable">好玩程度 / 樂趣（0–10）</label>
+                <input id="enjoyable" type="number" min="0" max="10" step="0.5" placeholder="例如：9" />
               </div>
               <div class="field">
-                <label for="difficulty">Difficulty balance (0–10)</label>
-                <input id="difficulty" type="number" min="0" max="10" step="0.5" placeholder="e.g. 6.5" />
+                <label for="difficulty">難度平衡（0–10）</label>
+                <input id="difficulty" type="number" min="0" max="10" step="0.5" placeholder="例如：6.5" />
               </div>
               <div class="field">
-                <label for="performance">Performance / Lag (0–10)</label>
-                <input id="performance" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8" />
+                <label for="performance">效能 / 延遲（0–10）</label>
+                <input id="performance" type="number" min="0" max="10" step="0.5" placeholder="例如：8" />
               </div>
               <div class="field">
-                <label for="overall">Overall (0–10)</label>
-                <input id="overall" type="number" min="0" max="10" step="0.5" placeholder="e.g. 8.5" />
+                <label for="overall">整體（0–10）</label>
+                <input id="overall" type="number" min="0" max="10" step="0.5" placeholder="例如：8.5" />
               </div>
             </div>
 
             <div style="height:10px"></div>
 
             <div class="field">
-              <label for="notes">Notes (bugs, highlights, suggestions, commands used, etc.)</label>
-              <textarea id="notes" placeholder="Write anything you want to remember..."></textarea>
+              <label for="notes">備註（Bug、亮點、建議、使用的指令等）</label>
+              <textarea id="notes" placeholder="寫下你想記住的內容..."></textarea>
             </div>
 
             <div style="height:12px"></div>
             <div class="right">
-              <button class="secondary" id="btnFillOverall">Auto-calc Overall (avg)</button>
-              <button id="btnSaveRating">Save rating</button>
-              <button class="danger" id="btnDeleteRating">Delete rating</button>
+              <button class="secondary" id="btnFillOverall">自動計算整體（平均）</button>
+              <button id="btnSaveRating">儲存評分</button>
+              <button class="danger" id="btnDeleteRating">刪除評分</button>
             </div>
 
             <div style="height:10px"></div>
             <div>
-              <div class="small muted">Overall preview</div>
+              <div class="small muted">整體分數預覽</div>
               <div style="height:8px"></div>
-              <div class="scorebar" aria-label="overall score bar"><div id="overallBar"></div></div>
+              <div class="scorebar" aria-label="整體分數條"><div id="overallBar"></div></div>
               <div style="height:8px"></div>
-              <div class="small muted" id="lastUpdated">Last updated: —</div>
+              <div class="small muted" id="lastUpdated">最後更新：—</div>
             </div>
           </div>
 
@@ -422,47 +347,28 @@
     <div class="toast" id="toast"></div>
   </div>
 
-  <script>
-    /**
-     * IMPORTANT REALITY CHECK
-     * This "login" is only a UI lock. On GitHub Pages (static hosting),
-     * you cannot securely prevent someone from viewing page content or bypassing JS.
-     * For real security + shared data, use Firebase/Supabase + Auth + DB rules.
-     */
-
-    /* =========================
-       ACCESS CONTROL CONFIG
-       =========================
-       - Set an OWNER_KEY only you know.
-       - Add VIEWER_KEYS for people you allow to view (read-only).
-       - Everyone else is denied and sees the Traditional Chinese message.
-    */
-    const ACCESS = {
-      OWNER_KEY: "kklk0501",
-      VIEWER_KEYS: [
-         "ruby&sik@forever",
-        // "friend-abc"
-      ],
-      DENIED_MESSAGE_ZH_TW: "你已被擁有者拒絕存取",
-      SESSION_KEY: "mc_access_session_v1"
+  <!-- Firebase (modular) -->
+  <script type="module">
+    /***********************
+     * Firebase (你要填)
+     ***********************/
+    const firebaseConfig = {
+      apiKey: "AIzaSyAncRLQgpwtLsbU1TXUja-RhUIg_xyO8V8",
+  authDomain: "vs-code-dc.firebaseapp.com",
+  projectId: "vs-code-dc",
+  storageBucket: "vs-code-dc.firebasestorage.app",
+  messagingSenderId: "964160419649",
+  appId: "1:964160419649:web:3cba5da649aa692da753c0",
+  measurementId: "G-SENFT6YQTG"
     };
 
+    /***********************
+     * App code
+     ***********************/
     const STORAGE_KEY = "mc_map_ratings_v1";
     const $ = (id) => document.getElementById(id);
 
     const els = {
-      // overlay
-      overlay: $("overlay"),
-      loginKey: $("loginKey"),
-      btnLogin: $("btnLogin"),
-      btnLogout: $("btnLogout"),
-      btnContinueViewer: $("btnContinueViewer"),
-      deniedBox: $("deniedBox"),
-      loginBox: $("loginBox"),
-      rolePill: $("rolePill"),
-      accessBadge: $("accessBadge"),
-
-      // app
       search: $("search"),
       playerList: $("playerList"),
       mapList: $("mapList"),
@@ -500,156 +406,22 @@
       overallBar: $("overallBar"),
       lastUpdated: $("lastUpdated"),
 
-      btnExport: $("btnExport"),
-      btnImport: $("btnImport"),
-      importFile: $("importFile"),
       btnReset: $("btnReset"),
 
       toast: $("toast"),
+
+      authPill: $("authPill"),
+      btnLogin: $("btnLogin"),
+      btnLogout: $("btnLogout"),
     };
-
-    // access state
-    const accessState = {
-      role: "none", // "owner" | "viewer" | "denied" | "none"
-      key: null
-    };
-
-    function setRole(role, key=null){
-      accessState.role = role;
-      accessState.key = key;
-
-      // persist session (still not secure)
-      localStorage.setItem(ACCESS.SESSION_KEY, JSON.stringify({ role, key }));
-
-      // update UI badge
-      const label =
-        role === "owner" ? "Owner (full access)" :
-        role === "viewer" ? "Viewer (read-only)" :
-        role === "denied" ? "Denied" : "—";
-      els.accessBadge.textContent = "Access: " + label;
-
-      applyPermissions();
-      render();
-    }
-
-    function loadSession(){
-      try{
-        const raw = localStorage.getItem(ACCESS.SESSION_KEY);
-        if(!raw) return null;
-        const parsed = JSON.parse(raw);
-        if(!parsed || typeof parsed !== "object") return null;
-        return parsed;
-      }catch{
-        return null;
-      }
-    }
-
-    function evaluateKey(k){
-      const key = (k || "").trim();
-      if(!key) return "denied";
-      if(key === ACCESS.OWNER_KEY) return "owner";
-      if(ACCESS.VIEWER_KEYS.includes(key)) return "viewer";
-      return "denied";
-    }
-
-    function showOverlay(mode){
-      // mode: "login" | "denied" | "hidden"
-      if(mode === "hidden"){
-        els.overlay.classList.remove("show");
-        return;
-      }
-      els.overlay.classList.add("show");
-
-      if(mode === "denied"){
-        els.deniedBox.style.display = "block";
-        els.deniedBox.textContent = ACCESS.DENIED_MESSAGE_ZH_TW;
-        els.loginBox.style.display = "none";
-        els.btnLogin.style.display = "none";
-        els.btnContinueViewer.style.display = "none";
-        els.btnLogout.style.display = "inline-flex";
-        els.rolePill.textContent = "Denied";
-      }else{
-        els.deniedBox.style.display = "none";
-        els.loginBox.style.display = "block";
-        els.btnLogin.style.display = "inline-flex";
-        els.btnContinueViewer.style.display = "none";
-        els.btnLogout.style.display = "none";
-        els.rolePill.textContent = "Not logged in";
-        setTimeout(()=>els.loginKey.focus(), 50);
-      }
-    }
-
-    function applyPermissions(){
-      const isOwner = accessState.role === "owner";
-      const canView = accessState.role === "owner" || accessState.role === "viewer";
-
-      // If denied, block everything behind overlay
-      if(!canView){
-        showOverlay("denied");
-      }else{
-        showOverlay("hidden");
-      }
-
-      // Read-only enforcement: disable all mutating actions for non-owner
-      const disable = !isOwner;
-
-      // Top actions
-      els.btnExport.disabled = disable;
-      els.btnImport.disabled = disable;
-      els.btnReset.disabled = disable;
-
-      // Create actions
-      els.newPlayer.disabled = disable;
-      els.newMap.disabled = disable;
-      els.btnCreatePlayer.disabled = disable;
-      // btnCreateMap is also gated by selectedPlayer; we handle in setFormEnabled too
-      // but keep baseline disabled for viewers:
-      if(disable) els.btnCreateMap.disabled = true;
-
-      // Rating actions/inputs (also gated by selection)
-      for (const el of [
-        els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes,
-        els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating
-      ]) {
-        el.disabled = disable ? true : el.disabled; // owner logic handled elsewhere
-      }
-
-      // Search stays enabled for viewers
-      els.search.disabled = !canView;
-    }
-
-    // Login handlers
-    els.btnLogin.addEventListener("click", () => {
-      const role = evaluateKey(els.loginKey.value);
-      if(role === "denied"){
-        setRole("denied", null);
-        showOverlay("denied");
-        return;
-      }
-      setRole(role, (els.loginKey.value || "").trim());
-      toast(role === "owner" ? "Logged in as owner." : "Logged in as viewer (read-only).");
-    });
-
-    els.loginKey.addEventListener("keydown", (e) => {
-      if(e.key === "Enter") els.btnLogin.click();
-    });
-
-    els.btnLogout.addEventListener("click", () => {
-      localStorage.removeItem(ACCESS.SESSION_KEY);
-      accessState.role = "none";
-      accessState.key = null;
-      els.loginKey.value = "";
-      showOverlay("login");
-      applyPermissions();
-    });
-
-    // ======= Original app logic (unchanged except permission gating) =======
 
     let state = {
-      data: loadData(),
+      data: loadDataFromLocal(),
       selectedPlayerId: null,
       selectedMapId: null,
-      searchQuery: ""
+      searchQuery: "",
+      user: null,
+      sync: { enabled: false, busy: false, last: null },
     };
 
     function nowIso() { return new Date().toISOString(); }
@@ -657,34 +429,6 @@
       return prefix + "_" + Math.random().toString(16).slice(2) + "_" + Date.now().toString(16);
     }
     function normalizeName(s) { return (s ?? "").trim().replace(/\s+/g, " "); }
-
-    function loadData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return { version: 1, players: {}, maps: {}, ratings: {} };
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object") throw new Error("Bad data");
-        return {
-          version: 1,
-          players: parsed.players || {},
-          maps: parsed.maps || {},
-          ratings: parsed.ratings || {}
-        };
-      } catch (e) {
-        return { version: 1, players: {}, maps: {}, ratings: {} };
-      }
-    }
-
-    function saveData() {
-      // only owner can mutate
-      if(accessState.role !== "owner"){
-        toast("Read-only: only owner can modify data.");
-        render();
-        return;
-      }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
-      render();
-    }
 
     function toast(msg) {
       els.toast.textContent = msg;
@@ -704,17 +448,213 @@
       if (!iso) return "—";
       const d = new Date(iso);
       if (Number.isNaN(d.getTime())) return "—";
-      return d.toLocaleString();
+      return d.toLocaleString("zh-Hant");
     }
 
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    /***********************
+     * Local data I/O
+     ***********************/
+    function emptyData() { return { version: 1, players: {}, maps: {}, ratings: {} }; }
+
+    function loadDataFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return emptyData();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") throw new Error("Bad data");
+        return {
+          version: 1,
+          players: parsed.players || {},
+          maps: parsed.maps || {},
+          ratings: parsed.ratings || {}
+        };
+      } catch {
+        return emptyData();
+      }
+    }
+
+    function writeDataToLocal(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    /***********************
+     * Cloud sync (Firestore)
+     ***********************/
+    let auth = null, db = null, provider = null;
+    let docRef = null;
+
+    async function initFirebaseIfConfigured() {
+      // If user didn't fill config, we keep local mode.
+      if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+        state.sync.enabled = false;
+        updateAuthUI();
+        return;
+      }
+
+      const {
+        initializeApp
+      } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js");
+
+      const {
+        getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged
+      } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js");
+
+      const {
+        getFirestore, doc, getDoc, setDoc, serverTimestamp
+      } = await import("https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js");
+
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      provider = new GoogleAuthProvider();
+
+      // expose helpers
+      initFirebaseIfConfigured.signIn = () => signInWithPopup(auth, provider);
+      initFirebaseIfConfigured.signOut = () => signOut(auth);
+      initFirebaseIfConfigured.doc = doc;
+      initFirebaseIfConfigured.getDoc = getDoc;
+      initFirebaseIfConfigured.setDoc = setDoc;
+      initFirebaseIfConfigured.serverTimestamp = serverTimestamp;
+
+      onAuthStateChanged(auth, async (user) => {
+        state.user = user || null;
+        state.sync.enabled = !!user;
+        docRef = user ? doc(db, "users", user.uid, "appData", "mc_map_ratings_v1") : null;
+
+        updateAuthUI();
+
+        if (user) {
+          // 登入後：拉雲端資料，並與本機合併（避免你離線先記的資料消失）
+          await loadAndMergeFromCloud();
+        } else {
+          // 登出：回到本機資料
+          state.data = loadDataFromLocal();
+          autoSelectFirst();
+          render();
+        }
+      });
+    }
+
+    function updateAuthUI() {
+      if (!firebaseConfig || !firebaseConfig.apiKey || !firebaseConfig.projectId) {
+        els.authPill.textContent = "尚未設定 Firebase（只能本機儲存）";
+        els.btnLogin.disabled = true;
+        els.btnLogout.style.display = "none";
+        return;
+      }
+
+      if (!state.user) {
+        els.authPill.textContent = "未登入（使用本機儲存）";
+        els.btnLogin.disabled = false;
+        els.btnLogin.style.display = "";
+        els.btnLogout.style.display = "none";
+      } else {
+        const name = state.user.displayName || state.user.email || "已登入";
+        els.authPill.textContent = `已登入：${name}（雲端同步）`;
+        els.btnLogin.style.display = "none";
+        els.btnLogout.style.display = "";
+      }
+    }
+
+    function mergedDataPreferCloud(local, cloud) {
+      // 簡單合併策略：以 cloud 為主，但把 local 中 cloud 沒有的 id 補上
+      const out = emptyData();
+      out.players = { ...(cloud.players || {}), ...(local.players || {}) };
+      out.maps    = { ...(cloud.maps || {}), ...(local.maps || {}) };
+      out.ratings = { ...(cloud.ratings || {}), ...(local.ratings || {}) };
+      // 注意：同 key 時後者會覆蓋前者；上面順序是 local 覆蓋 cloud。
+      // 若你想「雲端永遠覆蓋本機」，把順序對調即可。
+      return out;
+    }
+
+    async function loadAndMergeFromCloud() {
+      if (!state.user || !docRef) return;
+
+      const { getDoc } = initFirebaseIfConfigured;
+      state.sync.busy = true;
+      try {
+        const snap = await getDoc(docRef);
+        const cloud = snap.exists() ? snap.data()?.data : null;
+
+        const local = loadDataFromLocal();
+        if (cloud && typeof cloud === "object") {
+          // 合併：把本機補進雲端，再以上傳後資料作為當前 state
+          const merged = mergedDataPreferCloud(local, cloud);
+
+          state.data = merged;
+          writeDataToLocal(merged); // 保持本機也有一份
+
+          await pushToCloud("merge-on-login");
+          toast("已載入雲端資料並合併。");
+        } else {
+          // 雲端沒有資料：把本機推上去
+          state.data = local;
+          await pushToCloud("first-upload");
+          toast("雲端尚無資料，已上傳本機資料。");
+        }
+
+        autoSelectFirst();
+        render();
+      } catch (e) {
+        console.error(e);
+        toast("雲端同步失敗（改用本機）。");
+        state.data = loadDataFromLocal();
+        autoSelectFirst();
+        render();
+      } finally {
+        state.sync.busy = false;
+      }
+    }
+
+    async function pushToCloud(reason="update") {
+      if (!state.user || !docRef) return;
+
+      const { setDoc, serverTimestamp } = initFirebaseIfConfigured;
+      state.sync.busy = true;
+      try {
+        await setDoc(docRef, {
+          version: 1,
+          updatedAt: serverTimestamp(),
+          reason,
+          data: state.data
+        }, { merge: true });
+
+        state.sync.last = Date.now();
+      } catch (e) {
+        console.error(e);
+        toast("上傳雲端失敗（資料仍在本機）。");
+      } finally {
+        state.sync.busy = false;
+      }
+    }
+
+    // 統一存檔入口：登入→雲端+本機；未登入→只本機
+    async function persist() {
+      writeDataToLocal(state.data);
+      render();
+      if (state.user) await pushToCloud("persist");
+    }
+
+    /***********************
+     * Domain logic (你的原本功能)
+     ***********************/
     function getPlayersArray() {
-      return Object.values(state.data.players).sort((a,b)=>a.name.localeCompare(b.name));
+      return Object.values(state.data.players).sort((a,b)=>a.name.localeCompare(b.name, "zh-Hant"));
     }
 
     function getMapsForPlayer(playerId) {
       return Object.values(state.data.maps)
         .filter(m => m.playerId === playerId)
-        .sort((a,b)=>a.name.localeCompare(b.name));
+        .sort((a,b)=>a.name.localeCompare(b.name, "zh-Hant"));
     }
 
     function getRatingForMap(mapId) { return state.data.ratings[mapId] || null; }
@@ -780,11 +720,11 @@
       const players = getPlayersArray().filter(matchesSearchPlayer);
 
       els.filterBadge.textContent = state.searchQuery.trim()
-        ? `Search: “${state.searchQuery.trim()}”`
-        : "Showing: All players";
+        ? `搜尋：「${state.searchQuery.trim()}」`
+        : "顯示：全部玩家";
 
       if (!players.length) {
-        els.playerList.innerHTML = `<div class="hint">No players found.</div>`;
+        els.playerList.innerHTML = `<div class="hint">找不到玩家。</div>`;
         return;
       }
 
@@ -798,9 +738,9 @@
         row.innerHTML = `
           <div>
             <div class="title">${escapeHtml(p.name)}</div>
-            <div class="meta">${maps.length} maps • ${ratedCount} rated</div>
+            <div class="meta">${maps.length} 張地圖 • ${ratedCount} 張已評分</div>
           </div>
-          <div class="pill">Open</div>
+          <div class="pill">開啟</div>
         `;
         row.addEventListener("click", () => setSelectedPlayer(p.id));
         els.playerList.appendChild(row);
@@ -810,18 +750,18 @@
     function renderMaps() {
       const p = currentPlayer();
       if (!p) {
-        els.mapsSubtitle.textContent = "Select a player to view maps.";
-        els.mapList.innerHTML = `<div class="hint">No player selected.</div>`;
+        els.mapsSubtitle.textContent = "選取玩家以查看地圖。";
+        els.mapList.innerHTML = `<div class="hint">尚未選取玩家。</div>`;
         return;
       }
 
       const maps = getMapsForPlayer(p.id);
       els.mapsSubtitle.textContent = maps.length
-        ? `Maps by ${p.name}`
-        : `No maps yet for ${p.name}.`;
+        ? `${p.name} 的地圖`
+        : `${p.name} 尚未建立地圖。`;
 
       if (!maps.length) {
-        els.mapList.innerHTML = `<div class="hint">No maps for this player.</div>`;
+        els.mapList.innerHTML = `<div class="hint">此玩家沒有地圖。</div>`;
         return;
       }
 
@@ -838,96 +778,13 @@
         row.innerHTML = `
           <div>
             <div class="title">${escapeHtml(m.name)}</div>
-            <div class="meta">${r ? `Rated • Overall ${overall ?? "—"}/10` : "Not rated yet"}</div>
+            <div class="meta">${r ? `已評分 • 整體 ${overall ?? "—"}/10` : "尚未評分"}</div>
           </div>
-          <div class="pill">${r ? "View" : "Rate"}</div>
+          <div class="pill">${r ? "查看" : "評分"}</div>
         `;
         row.addEventListener("click", () => setSelectedMap(m.id));
         els.mapList.appendChild(row);
       }
-    }
-
-    function renderRatingForm() {
-      const p = currentPlayer();
-      const m = currentMap();
-
-      if (!p) {
-        els.detailsTitle.textContent = "Details";
-        els.selectionPill.textContent = "No selection";
-        els.rateHint.textContent = "Select a player + map to rate";
-        setFormEnabled(false);
-        clearForm();
-        updateOverallBar(null);
-        els.lastUpdated.textContent = "Last updated: —";
-        return;
-      }
-
-      els.detailsTitle.textContent = "Details";
-      els.selectionPill.textContent = m ? `${p.name} • ${m.name}` : `${p.name}`;
-
-      if (!m) {
-        els.rateHint.textContent = "Select (or create) a map to rate";
-        setFormEnabled(false);
-        clearForm();
-        updateOverallBar(null);
-        els.lastUpdated.textContent = "Last updated: —";
-        return;
-      }
-
-      els.rateHint.textContent = `Rating: ${p.name} • ${m.name}`;
-      setFormEnabled(true);
-
-      const r = getRatingForMap(m.id);
-      if (!r) {
-        clearForm();
-        updateOverallBar(null);
-        els.lastUpdated.textContent = "Last updated: —";
-        return;
-      }
-
-      els.building.value = r.building ?? "";
-      els.commands.value = r.commands ?? "";
-      els.enjoyable.value = r.enjoyable ?? "";
-      els.difficulty.value = r.difficulty ?? "";
-      els.performance.value = r.performance ?? "";
-      els.overall.value = r.overall ?? "";
-      els.notes.value = r.notes ?? "";
-
-      updateOverallBar(clampScore(r.overall));
-      els.lastUpdated.textContent = "Last updated: " + formatDate(r.updatedAt);
-    }
-
-    function setFormEnabled(enabled) {
-      const isOwner = accessState.role === "owner";
-      const canEdit = isOwner;
-
-      // If viewer: always disable inputs even if enabled=true
-      const finalEnabled = enabled && canEdit;
-
-      for (const el of [els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes, els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating]) {
-        el.disabled = !finalEnabled;
-      }
-
-      // Create map button: owner only + needs selected player
-      els.btnCreateMap.disabled = !(isOwner && state.selectedPlayerId);
-      els.btnCreatePlayer.disabled = !isOwner;
-      els.newPlayer.disabled = !isOwner;
-      els.newMap.disabled = !isOwner;
-
-      // Export/import/reset: owner only
-      els.btnExport.disabled = !isOwner;
-      els.btnImport.disabled = !isOwner;
-      els.btnReset.disabled = !isOwner;
-    }
-
-    function clearForm() {
-      els.building.value = "";
-      els.commands.value = "";
-      els.enjoyable.value = "";
-      els.difficulty.value = "";
-      els.performance.value = "";
-      els.overall.value = "";
-      els.notes.value = "";
     }
 
     function updateOverallBar(score) {
@@ -944,6 +801,76 @@
       }
     }
 
+    function setFormEnabled(enabled) {
+      for (const el of [
+        els.building, els.commands, els.enjoyable, els.difficulty, els.performance, els.overall, els.notes,
+        els.btnFillOverall, els.btnSaveRating, els.btnDeleteRating
+      ]) {
+        el.disabled = !enabled;
+      }
+      els.btnCreateMap.disabled = !state.selectedPlayerId;
+    }
+
+    function clearForm() {
+      els.building.value = "";
+      els.commands.value = "";
+      els.enjoyable.value = "";
+      els.difficulty.value = "";
+      els.performance.value = "";
+      els.overall.value = "";
+      els.notes.value = "";
+    }
+
+    function renderRatingForm() {
+      const p = currentPlayer();
+      const m = currentMap();
+
+      if (!p) {
+        els.detailsTitle.textContent = "詳細資訊";
+        els.selectionPill.textContent = "尚未選取";
+        els.rateHint.textContent = "請先選取玩家與地圖再評分";
+        setFormEnabled(false);
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "最後更新：—";
+        return;
+      }
+
+      els.detailsTitle.textContent = "詳細資訊";
+      els.selectionPill.textContent = m ? `${p.name} • ${m.name}` : `${p.name}`;
+
+      if (!m) {
+        els.rateHint.textContent = "請選取（或建立）地圖以評分";
+        setFormEnabled(false);
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "最後更新：—";
+        return;
+      }
+
+      els.rateHint.textContent = `正在評分：${p.name} • ${m.name}`;
+      setFormEnabled(true);
+
+      const r = getRatingForMap(m.id);
+      if (!r) {
+        clearForm();
+        updateOverallBar(null);
+        els.lastUpdated.textContent = "最後更新：—";
+        return;
+      }
+
+      els.building.value = r.building ?? "";
+      els.commands.value = r.commands ?? "";
+      els.enjoyable.value = r.enjoyable ?? "";
+      els.difficulty.value = r.difficulty ?? "";
+      els.performance.value = r.performance ?? "";
+      els.overall.value = r.overall ?? "";
+      els.notes.value = r.notes ?? "";
+
+      updateOverallBar(clampScore(r.overall));
+      els.lastUpdated.textContent = "最後更新：" + formatDate(r.updatedAt);
+    }
+
     function renderKPIs() {
       const players = Object.keys(state.data.players).length;
       const maps = Object.keys(state.data.maps).length;
@@ -955,7 +882,7 @@
       els.kpiRatings.textContent = ratings;
       els.kpiAvg.textContent = avg === null ? "—" : avg.toFixed(1);
 
-      els.countsPill.textContent = `${players} players • ${maps} maps`;
+      els.countsPill.textContent = `${players} 位玩家 • ${maps} 張地圖`;
     }
 
     function render() {
@@ -965,47 +892,46 @@
       renderRatingForm();
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
+    function autoSelectFirst() {
+      const players = getPlayersArray();
+      if (players.length) {
+        state.selectedPlayerId = players[0].id;
+        const maps = getMapsForPlayer(players[0].id);
+        state.selectedMapId = maps.length ? maps[0].id : null;
+      }
     }
 
-    // Actions
+    /***********************
+     * Events
+     ***********************/
     els.search.addEventListener("input", (e) => {
       state.searchQuery = e.target.value || "";
       render();
     });
 
-    els.btnCreatePlayer.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
+    els.btnCreatePlayer.addEventListener("click", async () => {
       const name = normalizeName(els.newPlayer.value);
-      if (!name) return toast("Enter a player name.");
+      if (!name) return toast("請輸入玩家名稱。");
       const id = ensurePlayer(name);
       state.selectedPlayerId = id;
       const maps = getMapsForPlayer(id);
       state.selectedMapId = maps.length ? maps[0].id : null;
-      saveData();
-      toast("Player opened.");
+      await persist();
+      toast("已開啟玩家。");
     });
 
-    els.btnCreateMap.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
+    els.btnCreateMap.addEventListener("click", async () => {
       const p = currentPlayer();
-      if (!p) return toast("Select or create a player first.");
+      if (!p) return toast("請先選取或建立玩家。");
       const mapName = normalizeName(els.newMap.value);
-      if (!mapName) return toast("Enter a map name.");
+      if (!mapName) return toast("請輸入地圖名稱。");
       const mapId = ensureMap(p.id, mapName);
       state.selectedMapId = mapId;
-      saveData();
-      toast("Map opened.");
+      await persist();
+      toast("已開啟地圖。");
     });
 
     els.btnFillOverall.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
       const vals = [
         clampScore(els.building.value),
         clampScore(els.commands.value),
@@ -1014,19 +940,18 @@
         clampScore(els.performance.value),
       ].filter(v => v !== null);
 
-      if (!vals.length) return toast("Fill at least one category first.");
+      if (!vals.length) return toast("請先填至少一個項目。");
       const avg = vals.reduce((a,b)=>a+b,0) / vals.length;
       const rounded = Math.round(avg * 2) / 2;
       els.overall.value = rounded;
       updateOverallBar(rounded);
-      toast("Overall auto-calculated.");
+      toast("已自動計算整體分數。");
     });
 
-    function saveRating() {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
+    async function saveRating() {
       const p = currentPlayer();
       const m = currentMap();
-      if (!p || !m) return toast("Select a player and map first.");
+      if (!p || !m) return toast("請先選取玩家與地圖。");
 
       const rating = {
         building: clampScore(els.building.value),
@@ -1048,113 +973,70 @@
         rating.overall !== null ||
         rating.notes.length > 0;
 
-      if (!hasAny) return toast("Nothing to save (all fields empty).");
+      if (!hasAny) return toast("沒有內容可儲存（全部欄位都是空的）。");
 
       state.data.ratings[m.id] = rating;
-      saveData();
+      await persist();
       updateOverallBar(rating.overall);
-      toast("Rating saved.");
+      toast("已儲存評分。");
     }
     els.btnSaveRating.addEventListener("click", saveRating);
 
-    els.btnDeleteRating.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
+    els.btnDeleteRating.addEventListener("click", async () => {
       const m = currentMap();
-      if (!m) return toast("Select a map first.");
-      if (!state.data.ratings[m.id]) return toast("No rating to delete.");
-      if (!confirm("Delete rating for this map?")) return;
+      if (!m) return toast("請先選取地圖。");
+      if (!state.data.ratings[m.id]) return toast("沒有可刪除的評分。");
+      if (!confirm("要刪除此地圖的評分嗎？")) return;
       delete state.data.ratings[m.id];
-      saveData();
-      toast("Rating deleted.");
+      await persist();
+      toast("已刪除評分。");
     });
 
     els.overall.addEventListener("input", () => updateOverallBar(clampScore(els.overall.value)));
 
-    els.btnExport.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
-      const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "mc-map-ratings-export.json";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 500);
-      toast("Exported JSON.");
-    });
+    els.btnReset.addEventListener("click", async () => {
+      const msg = state.user
+        ? "這會清除【雲端 + 本機】的所有玩家、地圖與評分。要繼續嗎？"
+        : "這會清除本裝置上的所有玩家、地圖與評分。要繼續嗎？";
+      if (!confirm(msg)) return;
 
-    els.btnImport.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
-      els.importFile.click();
-    });
-
-    els.importFile.addEventListener("change", async (e) => {
-      if(accessState.role !== "owner") return;
-      const file = e.target.files && e.target.files[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        if (!parsed || typeof parsed !== "object") throw new Error("Invalid JSON");
-        if (!parsed.players || !parsed.maps || !parsed.ratings) throw new Error("Missing keys");
-        state.data = {
-          version: 1,
-          players: parsed.players || {},
-          maps: parsed.maps || {},
-          ratings: parsed.ratings || {}
-        };
-        state.selectedPlayerId = null;
-        state.selectedMapId = null;
-        saveData();
-        toast("Imported JSON.");
-      } catch (err) {
-        alert("Import failed: " + err.message);
-      } finally {
-        els.importFile.value = "";
-      }
-    });
-
-    els.btnReset.addEventListener("click", () => {
-      if(accessState.role !== "owner") return toast("Read-only: owner only.");
-      if (!confirm("This will clear ALL players, maps, and ratings on this device. Continue?")) return;
-      localStorage.removeItem(STORAGE_KEY);
-      state.data = loadData();
+      state.data = emptyData();
       state.selectedPlayerId = null;
       state.selectedMapId = null;
       state.searchQuery = "";
       els.search.value = "";
-      render();
-      toast("Cleared.");
+      await persist();
+      toast("已清除。");
     });
 
-    function autoSelectFirst() {
-      const players = getPlayersArray();
-      if (players.length) {
-        state.selectedPlayerId = players[0].id;
-        const maps = getMapsForPlayer(players[0].id);
-        state.selectedMapId = maps.length ? maps[0].id : null;
+    els.btnLogin.addEventListener("click", async () => {
+      try {
+        if (!initFirebaseIfConfigured.signIn) return toast("尚未設定 Firebase。");
+        await initFirebaseIfConfigured.signIn();
+      } catch (e) {
+        console.error(e);
+        toast("登入失敗。");
       }
-    }
+    });
 
-    // Boot
-    (function init(){
-      // load session and enforce access wall
-      const sess = loadSession();
-      if(sess && (sess.role === "owner" || sess.role === "viewer")){
-        // still validate key (in case you changed it in code)
-        const role = evaluateKey(sess.key);
-        if(role === "owner" || role === "viewer"){
-          setRole(role, sess.key);
-        }else{
-          setRole("denied", null);
-        }
-      }else{
-        showOverlay("login");
-        applyPermissions();
+    els.btnLogout.addEventListener("click", async () => {
+      try {
+        if (!initFirebaseIfConfigured.signOut) return;
+        await initFirebaseIfConfigured.signOut();
+        toast("已登出（回到本機儲存）。");
+      } catch (e) {
+        console.error(e);
+        toast("登出失敗。");
       }
+    });
 
+    /***********************
+     * Init
+     ***********************/
+    (async function init(){
       autoSelectFirst();
       render();
+      await initFirebaseIfConfigured();
     })();
   </script>
 </body>
